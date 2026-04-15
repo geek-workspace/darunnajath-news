@@ -523,11 +523,99 @@
   }
   @keyframes spin { to { transform: rotate(360deg); } }
 
+  .action-btn.edit { color: var(--gold-light); }
+  .action-btn.edit:hover { border-color: var(--gold); color: var(--gold); background: rgba(201,168,76,0.08); }
+
+  /* ─── EDIT MODAL ─── */
+  .modal-backdrop {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.72);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 32px;
+    width: 100%;
+    max-width: 620px;
+    max-height: 90vh;
+    overflow-y: auto;
+    position: relative;
+    box-shadow: 0 40px 100px rgba(0,0,0,0.6);
+  }
+  .modal-box::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 40px; right: 40px;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    border-radius: 0 0 2px 2px;
+  }
+  .modal-box h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.15rem;
+    color: var(--gold-light);
+    margin-bottom: 22px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .modal-close {
+    position: absolute;
+    top: 18px; right: 20px;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 22px;
+    cursor: pointer;
+    line-height: 1;
+    transition: color 0.2s;
+  }
+  .modal-close:hover { color: var(--text); }
+  .modal-actions {
+    display: flex; gap: 10px; justify-content: flex-end;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+  .modal-cancel {
+    padding: 10px 22px;
+    background: transparent;
+    border: 1.5px solid var(--border);
+    border-radius: 9px;
+    color: var(--text-muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.88rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .modal-cancel:hover { border-color: var(--text-muted); color: var(--text); }
+  .modal-save {
+    padding: 10px 26px;
+    background: linear-gradient(135deg, var(--forest), var(--green-mid));
+    border: none;
+    border-radius: 9px;
+    color: #fff;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .modal-save:hover { opacity: 0.85; }
+  .modal-save:disabled { opacity: 0.4; cursor: not-allowed; }
+
   @media (max-width: 640px) {
     .form-row { grid-template-columns: 1fr; }
     .login-box { padding: 32px 22px; }
     .topbar { padding: 0 16px; }
     .dash-body { padding: 20px 14px; }
+    .modal-box { padding: 22px 16px; }
   }
 </style>
 </head>
@@ -559,7 +647,7 @@
   <!-- TOP BAR -->
   <div class="topbar">
     <div class="topbar-brand">
-      <span></span> Admin Console 
+      <span>🕌</span> Darunnajath Admin
     </div>
     <div class="topbar-right">
       <div class="topbar-user">admin</div>
@@ -680,6 +768,63 @@
           <div class="loading-dash"><div class="spinner-sm"></div> Loading…</div>
         </div>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-backdrop" id="edit-modal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeEditModal()">✕</button>
+    <h3> Edit Post</h3>
+    <input type="hidden" id="edit-id">
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Category</label>
+        <select id="edit-category">
+          <option value="news">📰 News</option>
+          <option value="event">🎉 Event</option>
+          <option value="result">🏆 Result</option>
+          <option value="announcement">📢 Announcement</option>
+          <option value="achievement">⭐ Achievement</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Title *</label>
+        <input type="text" id="edit-title" placeholder="Post title…">
+      </div>
+    </div>
+
+    <div class="form-group full">
+      <label>Short Excerpt</label>
+      <input type="text" id="edit-excerpt" placeholder="Brief description…">
+    </div>
+
+    <div class="form-group full">
+      <label>Full Content *</label>
+      <textarea id="edit-content" style="min-height:130px" placeholder="Full article content…"></textarea>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Image URL</label>
+        <input type="url" id="edit-image" placeholder="https://…">
+      </div>
+      <div class="form-group">
+        <label>Author / Source</label>
+        <input type="text" id="edit-author" placeholder="e.g. Principal's Office">
+      </div>
+    </div>
+
+    <div class="toggle-row">
+      <label>Published (visible on website)</label>
+      <div class="toggle" id="edit-published-toggle" onclick="this.classList.toggle('on')"></div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closeEditModal()">Cancel</button>
+      <button class="modal-save" id="edit-save-btn" onclick="saveEdit()">💾 Save Changes</button>
     </div>
   </div>
 </div>
@@ -938,7 +1083,8 @@ async function loadPostsList() {
               ${p.published ? '● Live' : '○ Draft'}
             </span>
           </td>
-          <td style="white-space:nowrap;display:flex;gap:6px">
+          <td style="white-space:nowrap;display:flex;gap:6px;align-items:center">
+            <button class="action-btn edit" title="Edit post" onclick="openEditModal(${p.id})" style="padding:5px 9px;font-size:1rem;">✏️</button>
             <button class="action-btn" onclick="togglePublish(${p.id},${p.published})">
               ${p.published ? 'Unpublish' : 'Publish'}
             </button>
@@ -961,6 +1107,77 @@ async function deletePost(id) {
   if (error) showToast('❌ ' + error.message, 'error');
   else { showToast('🗑️ Post deleted.', 'success'); loadPostsList(); loadStats(); }
 }
+
+// ─── EDIT MODAL ───
+let _editCache = {};
+
+async function openEditModal(id) {
+  // Fetch from cache or re-fetch
+  let post = _editCache[id];
+  if (!post) {
+    const { data } = await db.from('posts').select('*').eq('id', id).single();
+    if (!data) { showToast('❌ Could not load post.', 'error'); return; }
+    post = data;
+    _editCache[id] = post;
+  }
+
+  document.getElementById('edit-id').value = post.id;
+  document.getElementById('edit-title').value = post.title || '';
+  document.getElementById('edit-category').value = post.category || 'news';
+  document.getElementById('edit-excerpt').value = post.excerpt || '';
+  document.getElementById('edit-content').value = post.content || '';
+  document.getElementById('edit-image').value = post.image_url || '';
+  document.getElementById('edit-author').value = post.author || '';
+  const tog = document.getElementById('edit-published-toggle');
+  post.published ? tog.classList.add('on') : tog.classList.remove('on');
+
+  document.getElementById('edit-modal').classList.add('open');
+}
+
+function closeEditModal() {
+  document.getElementById('edit-modal').classList.remove('open');
+}
+
+async function saveEdit() {
+  const id      = document.getElementById('edit-id').value;
+  const title   = document.getElementById('edit-title').value.trim();
+  const content = document.getElementById('edit-content').value.trim();
+  if (!title || !content) { showToast('Title and Content are required.', 'error'); return; }
+
+  const btn = document.getElementById('edit-save-btn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Saving…';
+
+  const payload = {
+    title,
+    category:   document.getElementById('edit-category').value,
+    excerpt:    document.getElementById('edit-excerpt').value.trim(),
+    content,
+    image_url:  document.getElementById('edit-image').value.trim() || null,
+    author:     document.getElementById('edit-author').value.trim(),
+    published:  document.getElementById('edit-published-toggle').classList.contains('on'),
+  };
+
+  const { error } = await db.from('posts').update(payload).eq('id', id);
+
+  btn.disabled = false;
+  btn.innerHTML = '💾 Save Changes';
+
+  if (error) {
+    showToast('❌ ' + error.message, 'error');
+  } else {
+    delete _editCache[id]; // clear cache so fresh data is loaded next time
+    showToast('✅ Post updated successfully!', 'success');
+    closeEditModal();
+    loadPostsList();
+    loadStats();
+  }
+}
+
+// Close modal on backdrop click
+document.addEventListener('click', e => {
+  if (e.target.id === 'edit-modal') closeEditModal();
+});
 
 // ─── UTILS ───
 function escHtml(s) {
