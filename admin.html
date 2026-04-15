@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Portal – Darunnajath Islamic Complex</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- CryptoJS for password hashing -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
+<style>
+  :root {
+    --dark: #0f1a14;
+    --card: #1a2820;
+    --forest: #2d5a3d;
+    --green-mid: #3a7a52;
+    --gold: #c9a84c;
+    --gold-light: #e8d08a;
+    --danger: #ef4444;
+    --success: #22c55e;
+    --text: #e8f0eb;
+    --text-muted: #7a9a83;
+    --border: #2d4235;
+    --input-bg: #131f17;
+    --label: #9abda6;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--dark);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ─── LOGIN SCREEN ─── */
+  #login-screen {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(ellipse at 40% 40%, #1a3a2a 0%, #0f1a14 70%);
+    position: relative;
+    overflow: hidden;
+  }
+  #login-screen::before {
+    content: '🕌';
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 300px;
+    opacity: 0.03;
+    pointer-events: none;
+  }
+
+  .login-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 44px 40px;
+    width: 100%;
+    max-width: 420px;
+    position: relative;
+    box-shadow: 0 32px 80px rgba(0,0,0,0.5);
+  }
+  .login-box::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 40px; right: 40px;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    border-radius: 0 0 2px 2px;
+  }
+  .login-icon {
+    width: 64px; height: 64px;
+    background: linear-gradient(135deg, var(--forest), var(--green-mid));
+    border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px;
+    margin: 0 auto 24px;
+    box-shadow: 0 8px 24px rgba(45,90,61,0.4);
+  }
+  .login-box h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem;
+    text-align: center;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+  .login-box .subtitle {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.83rem;
+    margin-bottom: 32px;
+  }
+
+  .field { margin-bottom: 18px; }
+  .field label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--label);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-bottom: 7px;
+  }
+  .field input {
+    width: 100%;
+    background: var(--input-bg);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+  }
+  .field input:focus {
+    border-color: var(--forest);
+    box-shadow: 0 0 0 3px rgba(45,90,61,0.25);
+  }
+  .field input.error { border-color: var(--danger); }
+
+  .login-btn {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, var(--forest), var(--green-mid));
+    border: none;
+    border-radius: 10px;
+    color: #fff;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    margin-top: 8px;
+  }
+  .login-btn:hover { opacity: 0.9; }
+  .login-btn:active { transform: scale(0.99); }
+  .login-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .login-error {
+    background: rgba(239,68,68,0.12);
+    border: 1px solid rgba(239,68,68,0.3);
+    color: #fca5a5;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 0.83rem;
+    margin-top: 14px;
+    text-align: center;
+    display: none;
+  }
+
+  /* ─── DASHBOARD ─── */
+  #dashboard { display: none; }
+
+  .topbar {
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    padding: 0 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+    position: sticky; top: 0;
+    z-index: 100;
+  }
+  .topbar-brand {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    color: var(--gold-light);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .topbar-brand span { font-size: 20px; }
+  .topbar-right { display: flex; align-items: center; gap: 14px; }
+  .topbar-user {
+    font-size: 0.83rem;
+    color: var(--text-muted);
+    display: flex; align-items: center; gap: 6px;
+  }
+  .topbar-user::before { content: '●'; color: var(--success); font-size: 10px; }
+  .logout-btn {
+    padding: 7px 16px;
+    background: transparent;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    color: var(--text-muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .logout-btn:hover { border-color: var(--danger); color: var(--danger); }
+
+  .dash-body {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 32px 24px;
+  }
+
+  /* ─── STATS ─── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    text-align: center;
+    transition: border-color 0.2s;
+  }
+  .stat-card:hover { border-color: var(--forest); }
+  .stat-number {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--gold-light);
+  }
+  .stat-label { font-size: 0.78rem; color: var(--text-muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+  /* ─── TABS ─── */
+  .tabs {
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 28px;
+  }
+  .tab-btn {
+    padding: 11px 22px;
+    background: transparent;
+    border: none;
+    border-bottom: 3px solid transparent;
+    color: var(--text-muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-bottom: -1px;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active { color: var(--gold-light); border-bottom-color: var(--gold); }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* ─── FORM ─── */
+  .form-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+  }
+  .form-card h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem;
+    color: var(--gold-light);
+    margin-bottom: 22px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .form-group { margin-bottom: 18px; }
+  .form-group.full { grid-column: 1/-1; }
+  .form-group label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--label);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-bottom: 7px;
+  }
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    width: 100%;
+    background: var(--input-bg);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 14px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    resize: vertical;
+  }
+  .form-group select option { background: var(--dark); }
+  .form-group input:focus,
+  .form-group select:focus,
+  .form-group textarea:focus {
+    border-color: var(--forest);
+    box-shadow: 0 0 0 3px rgba(45,90,61,0.2);
+  }
+  .form-group textarea { min-height: 120px; }
+
+  /* image preview */
+  .img-preview {
+    margin-top: 10px;
+    border-radius: 8px;
+    overflow: hidden;
+    display: none;
+    background: var(--input-bg);
+    height: 160px;
+  }
+  .img-preview img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .img-preview.show { display: block; }
+
+  /* Result rows builder */
+  .result-builder {
+    background: var(--input-bg);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .result-header-inputs {
+    display: flex; gap: 8px; margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .result-header-inputs input {
+    flex: 1;
+    min-width: 100px;
+    border-radius: 7px;
+  }
+  .result-row-item {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 6px;
+    align-items: center;
+  }
+  .result-row-item input {
+    flex: 1;
+    border-radius: 7px;
+    padding: 8px 10px;
+    font-size: 0.85rem;
+  }
+  .del-row-btn {
+    width: 30px; height: 30px;
+    border: none;
+    background: rgba(239,68,68,0.15);
+    color: #fca5a5;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 15px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .add-row-btn {
+    margin-top: 8px;
+    padding: 8px 16px;
+    background: rgba(45,90,61,0.25);
+    border: 1px dashed var(--forest);
+    border-radius: 7px;
+    color: var(--green-mid);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .add-row-btn:hover { background: rgba(45,90,61,0.4); }
+
+  /* toggle */
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-top: 1px solid var(--border);
+    margin-top: 8px;
+  }
+  .toggle-row label { font-size: 0.88rem; color: var(--label); }
+  .toggle {
+    width: 44px; height: 24px;
+    background: var(--border);
+    border-radius: 50px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.2s;
+    flex-shrink: 0;
+  }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    top: 3px; left: 3px;
+    width: 18px; height: 18px;
+    background: #fff;
+    border-radius: 50%;
+    transition: left 0.2s;
+  }
+  .toggle.on { background: var(--forest); }
+  .toggle.on::after { left: 23px; }
+
+  .submit-btn {
+    padding: 13px 28px;
+    background: linear-gradient(135deg, var(--forest), var(--green-mid));
+    border: none;
+    border-radius: 10px;
+    color: #fff;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s;
+    display: flex; align-items: center; gap: 8px;
+    margin-top: 8px;
+  }
+  .submit-btn:hover { opacity: 0.85; }
+  .submit-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .toast {
+    position: fixed;
+    bottom: 28px; right: 28px;
+    padding: 14px 22px;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    font-weight: 500;
+    z-index: 9999;
+    transform: translateY(80px);
+    opacity: 0;
+    transition: transform 0.3s, opacity 0.3s;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { background: #14532d; border: 1px solid var(--success); color: #bbf7d0; }
+  .toast.error   { background: #450a0a; border: 1px solid var(--danger); color: #fecaca; }
+
+  /* ─── POSTS LIST ─── */
+  .posts-table-wrap { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+  }
+  table th {
+    background: #1e3028;
+    color: var(--label);
+    padding: 10px 14px;
+    text-align: left;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+  }
+  table td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    vertical-align: middle;
+  }
+  table tr:hover td { background: rgba(255,255,255,0.02); }
+  .tbl-badge {
+    padding: 3px 10px;
+    border-radius: 50px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .tbl-published   { background: rgba(34,197,94,0.15);  color: #86efac; }
+  .tbl-unpublished { background: rgba(239,68,68,0.12);  color: #fca5a5; }
+  .tbl-event    { background: rgba(245,158,11,0.15); color: #fcd34d; }
+  .tbl-result   { background: rgba(16,185,129,0.15); color: #6ee7b7; }
+  .tbl-news     { background: rgba(59,130,246,0.15); color: #93c5fd; }
+  .tbl-announcement { background: rgba(139,92,246,0.15); color: #c4b5fd; }
+  .tbl-achievement  { background: rgba(239,68,68,0.15);  color: #fca5a5; }
+
+  .action-btn {
+    padding: 5px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .action-btn:hover { background: var(--border); color: var(--text); }
+  .action-btn.danger:hover { border-color: var(--danger); color: var(--danger); background: rgba(239,68,68,0.08); }
+
+  .no-posts {
+    text-align: center;
+    padding: 48px;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+  }
+
+  .loading-dash {
+    text-align: center;
+    padding: 40px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  .spinner-sm {
+    width: 20px; height: 20px;
+    border: 2px solid var(--border);
+    border-top-color: var(--forest);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 640px) {
+    .form-row { grid-template-columns: 1fr; }
+    .login-box { padding: 32px 22px; }
+    .topbar { padding: 0 16px; }
+    .dash-body { padding: 20px 14px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════ LOGIN ════════════════════════════════════ -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-icon">🔐</div>
+    <h2>Admin Portal</h2>
+    <p class="subtitle">Darunnajath Islamic Complex — Secure Access Only</p>
+
+    <div class="field">
+      <label>Username</label>
+      <input type="text" id="username" placeholder="Enter username" autocomplete="off">
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input type="password" id="password" placeholder="Enter password" autocomplete="off">
+    </div>
+
+    <button class="login-btn" id="login-btn" onclick="doLogin()">Sign In</button>
+    <div class="login-error" id="login-error">❌ Invalid username or password. Access denied.</div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════ DASHBOARD ════════════════════════════════════ -->
+<div id="dashboard">
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="topbar-brand">
+      <span>🕌</span> Darunnajath Admin
+    </div>
+    <div class="topbar-right">
+      <div class="topbar-user">admin</div>
+      <button class="logout-btn" onclick="doLogout()">Sign Out</button>
+    </div>
+  </div>
+
+  <div class="dash-body">
+    <!-- STATS -->
+    <div class="stats-row" id="stats-row">
+      <div class="stat-card">
+        <div class="stat-number" id="stat-total">–</div>
+        <div class="stat-label">Total Posts</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="stat-published">–</div>
+        <div class="stat-label">Published</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="stat-results">–</div>
+        <div class="stat-label">Results</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" id="stat-events">–</div>
+        <div class="stat-label">Events</div>
+      </div>
+    </div>
+
+    <!-- TABS -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('add', this)">➕ Add New Post</button>
+      <button class="tab-btn" onclick="switchTab('manage', this)">📋 Manage Posts</button>
+    </div>
+
+    <!-- ADD POST TAB -->
+    <div class="tab-content active" id="tab-add">
+      <div class="form-card">
+        <h3>✍️ Create New Post / Result</h3>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Category *</label>
+            <select id="f-category" onchange="onCategoryChange()">
+              <option value="news">📰 News</option>
+              <option value="event">🎉 Event</option>
+              <option value="result">🏆 Result</option>
+              <option value="announcement">📢 Announcement</option>
+              <option value="achievement">⭐ Achievement</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Title *</label>
+            <input type="text" id="f-title" placeholder="Post title…">
+          </div>
+        </div>
+
+        <div class="form-group full">
+          <label>Short Excerpt (shown on card)</label>
+          <input type="text" id="f-excerpt" placeholder="Brief description shown on the news card…">
+        </div>
+
+        <div class="form-group full">
+          <label>Full Content *</label>
+          <textarea id="f-content" placeholder="Write the full article / announcement here…"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Image URL</label>
+          <input type="url" id="f-image" placeholder="https://…" oninput="previewImage()">
+          <div class="img-preview" id="img-preview">
+            <img id="preview-img" src="" alt="Preview">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Author / Source</label>
+          <input type="text" id="f-author" placeholder="e.g. Principal's Office">
+        </div>
+
+        <!-- RESULT BUILDER (shown only for result category) -->
+        <div class="form-group full" id="result-section" style="display:none">
+          <label>Result Table Data</label>
+          <div class="result-builder">
+            <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:10px;">
+              Define column headers, then add rows. First column named "Rank" or "Position" gets medal icons.
+            </div>
+            <div class="result-header-inputs" id="col-headers">
+              <input type="text" placeholder="Col 1 e.g. Rank" value="Rank"
+                     style="background:var(--card);border:1.5px solid var(--border);color:var(--text);padding:7px 10px;">
+              <input type="text" placeholder="Col 2 e.g. Name" value="Name"
+                     style="background:var(--card);border:1.5px solid var(--border);color:var(--text);padding:7px 10px;">
+              <input type="text" placeholder="Col 3 e.g. Score" value="Score"
+                     style="background:var(--card);border:1.5px solid var(--border);color:var(--text);padding:7px 10px;">
+              <input type="text" placeholder="Col 4 (optional)"
+                     style="background:var(--card);border:1.5px solid var(--border);color:var(--text);padding:7px 10px;">
+            </div>
+            <div id="result-rows"></div>
+            <button class="add-row-btn" onclick="addResultRow()">+ Add Row</button>
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <label>Publish immediately (visible on website)</label>
+          <div class="toggle on" id="published-toggle" onclick="this.classList.toggle('on')"></div>
+        </div>
+
+        <button class="submit-btn" id="submit-btn" onclick="submitPost()">
+          🚀 Publish Post
+        </button>
+      </div>
+    </div>
+
+    <!-- MANAGE TAB -->
+    <div class="tab-content" id="tab-manage">
+      <div class="form-card">
+        <h3>📋 All Posts</h3>
+        <div id="posts-list" class="posts-table-wrap">
+          <div class="loading-dash"><div class="spinner-sm"></div> Loading…</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════
+// SUPABASE CONFIG — same as index.html
+// ═══════════════════════════════════════════════
+const SUPABASE_URL = 'https://vozisyfcgdwicdmwjtyy.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_w1QGZ_T6CFQY2Iqe-lXFCw_Aie1v16L';
+
+const { createClient } = supabase;
+const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// ─── CREDENTIALS (SHA-256 hashed) ───
+// admin / sm65007git
+const ADMIN_HASH_USER = CryptoJS.SHA256('admin').toString();
+const ADMIN_HASH_PASS = CryptoJS.SHA256('sm65007git').toString();
+const SESSION_KEY = 'dnj_admin_session';
+const LOCK_KEY    = 'dnj_admin_locked';
+const ATTEMPTS_KEY = 'dnj_admin_attempts';
+const MAX_ATTEMPTS = 5;
+
+// ─── INIT ───
+window.onload = () => {
+  // Check session
+  if (sessionStorage.getItem(SESSION_KEY) === ADMIN_HASH_USER) {
+    showDashboard();
+  }
+  // Enter key on login
+  document.getElementById('password').addEventListener('keydown', e => {
+    if (e.key === 'Enter') doLogin();
+  });
+};
+
+// ─── LOGIN ───
+function doLogin() {
+  // Brute-force lock
+  const attempts = parseInt(localStorage.getItem(ATTEMPTS_KEY)||'0');
+  const lockedUntil = parseInt(localStorage.getItem(LOCK_KEY)||'0');
+  if (Date.now() < lockedUntil) {
+    const mins = Math.ceil((lockedUntil - Date.now())/60000);
+    showLoginError(`🔒 Too many attempts. Try again in ${mins} min.`);
+    return;
+  }
+
+  const u = document.getElementById('username').value.trim();
+  const p = document.getElementById('password').value;
+
+  const uHash = CryptoJS.SHA256(u).toString();
+  const pHash = CryptoJS.SHA256(p).toString();
+
+  if (uHash === ADMIN_HASH_USER && pHash === ADMIN_HASH_PASS) {
+    localStorage.removeItem(ATTEMPTS_KEY);
+    localStorage.removeItem(LOCK_KEY);
+    sessionStorage.setItem(SESSION_KEY, ADMIN_HASH_USER);
+    document.getElementById('login-btn').disabled = true;
+    document.getElementById('login-btn').textContent = 'Authenticating…';
+    setTimeout(showDashboard, 600);
+  } else {
+    const newAttempts = attempts + 1;
+    localStorage.setItem(ATTEMPTS_KEY, newAttempts);
+    if (newAttempts >= MAX_ATTEMPTS) {
+      const lockUntil = Date.now() + 15*60*1000; // 15 min
+      localStorage.setItem(LOCK_KEY, lockUntil);
+      showLoginError(`🔒 Locked for 15 minutes after ${MAX_ATTEMPTS} failed attempts.`);
+    } else {
+      showLoginError(`Invalid credentials. ${MAX_ATTEMPTS - newAttempts} attempt(s) remaining.`);
+    }
+    document.getElementById('username').classList.add('error');
+    document.getElementById('password').classList.add('error');
+  }
+}
+
+function showLoginError(msg) {
+  const el = document.getElementById('login-error');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+function showDashboard() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('dashboard').style.display = 'block';
+  loadStats();
+  loadPostsList();
+}
+
+function doLogout() {
+  sessionStorage.removeItem(SESSION_KEY);
+  location.reload();
+}
+
+// ─── STATS ───
+async function loadStats() {
+  const { data } = await db.from('posts').select('id, category, published');
+  if (!data) return;
+  document.getElementById('stat-total').textContent = data.length;
+  document.getElementById('stat-published').textContent = data.filter(p=>p.published).length;
+  document.getElementById('stat-results').textContent = data.filter(p=>p.category==='result').length;
+  document.getElementById('stat-events').textContent = data.filter(p=>p.category==='event').length;
+}
+
+// ─── TABS ───
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+  if (name==='manage') loadPostsList();
+}
+
+// ─── CATEGORY CHANGE ───
+function onCategoryChange() {
+  const cat = document.getElementById('f-category').value;
+  document.getElementById('result-section').style.display = cat==='result' ? 'block' : 'none';
+}
+
+// ─── IMAGE PREVIEW ───
+function previewImage() {
+  const url = document.getElementById('f-image').value.trim();
+  const preview = document.getElementById('img-preview');
+  const img = document.getElementById('preview-img');
+  if (url) {
+    img.src = url;
+    preview.classList.add('show');
+  } else {
+    preview.classList.remove('show');
+  }
+}
+
+// ─── RESULT BUILDER ───
+let rowCount = 0;
+function addResultRow() {
+  const headers = getHeaders();
+  const id = ++rowCount;
+  const div = document.createElement('div');
+  div.className = 'result-row-item';
+  div.id = 'rrow-' + id;
+  div.innerHTML = headers.map(h =>
+    `<input type="text" placeholder="${h}" style="background:var(--card);border:1.5px solid var(--border);color:var(--text);">`
+  ).join('') +
+  `<button class="del-row-btn" onclick="delRow(${id})">✕</button>`;
+  document.getElementById('result-rows').appendChild(div);
+}
+function delRow(id) { document.getElementById('rrow-'+id)?.remove(); }
+function getHeaders() {
+  return [...document.getElementById('col-headers').querySelectorAll('input')]
+    .map(i=>i.value.trim()).filter(Boolean);
+}
+function buildResultData() {
+  const headers = getHeaders();
+  if (!headers.length) return null;
+  const rows = [...document.getElementById('result-rows').querySelectorAll('.result-row-item')];
+  return rows.map(row => {
+    const inputs = row.querySelectorAll('input');
+    const obj = {};
+    headers.forEach((h,i) => { obj[h] = inputs[i]?.value.trim() || ''; });
+    return obj;
+  });
+}
+
+// ─── SUBMIT POST ───
+async function submitPost() {
+  const title    = document.getElementById('f-title').value.trim();
+  const category = document.getElementById('f-category').value;
+  const content  = document.getElementById('f-content').value.trim();
+  const excerpt  = document.getElementById('f-excerpt').value.trim();
+  const image    = document.getElementById('f-image').value.trim();
+  const author   = document.getElementById('f-author').value.trim();
+  const published= document.getElementById('published-toggle').classList.contains('on');
+
+  if (!title || !content) {
+    showToast('Please fill in Title and Full Content.', 'error');
+    return;
+  }
+
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Publishing…';
+
+  const payload = {
+    title, category, content, excerpt, author,
+    image_url: image || null,
+    published,
+    result_data: category==='result' ? JSON.stringify(buildResultData()) : null
+  };
+
+  const { error } = await db.from('posts').insert([payload]);
+
+  btn.disabled = false;
+  btn.innerHTML = '🚀 Publish Post';
+
+  if (error) {
+    showToast('❌ Error: ' + error.message, 'error');
+  } else {
+    showToast('✅ Post published successfully!', 'success');
+    resetForm();
+    loadStats();
+  }
+}
+
+function resetForm() {
+  ['f-title','f-excerpt','f-content','f-image','f-author'].forEach(id=>{
+    document.getElementById(id).value='';
+  });
+  document.getElementById('f-category').value = 'news';
+  document.getElementById('result-section').style.display = 'none';
+  document.getElementById('result-rows').innerHTML = '';
+  document.getElementById('img-preview').classList.remove('show');
+  if (!document.getElementById('published-toggle').classList.contains('on'))
+    document.getElementById('published-toggle').classList.add('on');
+}
+
+// ─── POSTS LIST ───
+async function loadPostsList() {
+  const wrap = document.getElementById('posts-list');
+  wrap.innerHTML = '<div class="loading-dash"><div class="spinner-sm"></div> Loading…</div>';
+
+  const { data, error } = await db
+    .from('posts')
+    .select('*')
+    .order('created_at', { ascending: false });
+
+  if (error || !data?.length) {
+    wrap.innerHTML = '<p class="no-posts">No posts found. Create your first post!</p>';
+    return;
+  }
+
+  wrap.innerHTML = `<table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Title</th>
+        <th>Category</th>
+        <th>Date</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${data.map((p,i) => `
+        <tr>
+          <td style="color:var(--text-muted)">${i+1}</td>
+          <td style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+            ${escHtml(p.title)}
+          </td>
+          <td><span class="tbl-badge tbl-${p.category}">${p.category}</span></td>
+          <td style="color:var(--text-muted);white-space:nowrap">
+            ${new Date(p.created_at).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}
+          </td>
+          <td>
+            <span class="tbl-badge ${p.published?'tbl-published':'tbl-unpublished'}">
+              ${p.published ? '● Live' : '○ Draft'}
+            </span>
+          </td>
+          <td style="white-space:nowrap;display:flex;gap:6px">
+            <button class="action-btn" onclick="togglePublish(${p.id},${p.published})">
+              ${p.published ? 'Unpublish' : 'Publish'}
+            </button>
+            <button class="action-btn danger" onclick="deletePost(${p.id})">Delete</button>
+          </td>
+        </tr>`).join('')}
+    </tbody>
+  </table>`;
+}
+
+async function togglePublish(id, current) {
+  const { error } = await db.from('posts').update({ published: !current }).eq('id', id);
+  if (error) showToast('❌ ' + error.message, 'error');
+  else { showToast(`✅ Post ${!current?'published':'unpublished'}.`, 'success'); loadPostsList(); loadStats(); }
+}
+
+async function deletePost(id) {
+  if (!confirm('⚠️ Delete this post permanently? This cannot be undone.')) return;
+  const { error } = await db.from('posts').delete().eq('id', id);
+  if (error) showToast('❌ ' + error.message, 'error');
+  else { showToast('🗑️ Post deleted.', 'success'); loadPostsList(); loadStats(); }
+}
+
+// ─── UTILS ───
+function escHtml(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+let toastTimer;
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast ${type} show`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+}
+</script>
+</body>
+</html>

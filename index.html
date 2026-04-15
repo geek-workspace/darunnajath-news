@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Darunnajath Islamic Complex – News & Results</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --cream: #f5f0e8;
+    --dark-green: #1a3a2a;
+    --forest: #2d5a3d;
+    --gold: #c9a84c;
+    --gold-light: #e8d08a;
+    --text: #1a1a1a;
+    --text-muted: #5a6a60;
+    --card-bg: #ffffff;
+    --border: #d8e4da;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ─── HEADER ─── */
+  header {
+    background: var(--dark-green);
+    padding: 0;
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23c9a84c' fill-opacity='0.06'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    opacity: 1;
+  }
+  .header-inner {
+    position: relative;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 32px 24px 28px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  .header-emblem {
+    width: 60px; height: 60px;
+    background: var(--gold);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px;
+    flex-shrink: 0;
+    box-shadow: 0 0 0 4px rgba(201,168,76,0.2);
+  }
+  .header-text h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.7rem;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.2;
+  }
+  .header-text p {
+    color: var(--gold-light);
+    font-size: 0.82rem;
+    margin-top: 3px;
+    letter-spacing: 0.04em;
+    font-family: 'Amiri', serif;
+  }
+  nav {
+    background: var(--forest);
+    border-bottom: 2px solid var(--gold);
+  }
+  .nav-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 24px;
+    display: flex;
+    gap: 0;
+  }
+  .nav-inner a {
+    display: inline-block;
+    padding: 13px 22px;
+    color: rgba(255,255,255,0.75);
+    text-decoration: none;
+    font-size: 0.88rem;
+    font-weight: 500;
+    letter-spacing: 0.03em;
+    transition: all 0.2s;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -2px;
+  }
+  .nav-inner a:hover,
+  .nav-inner a.active {
+    color: var(--gold-light);
+    border-bottom-color: var(--gold);
+  }
+
+  /* ─── HERO SECTION ─── */
+  .hero {
+    background: linear-gradient(135deg, var(--forest) 0%, var(--dark-green) 100%);
+    padding: 60px 24px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::after {
+    content: '﷽';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-family: 'Amiri', serif;
+    font-size: 160px;
+    color: rgba(201,168,76,0.04);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .hero h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.8rem;
+    font-weight: 900;
+    color: #fff;
+    position: relative;
+    z-index: 1;
+  }
+  .hero-divider {
+    width: 60px;
+    height: 3px;
+    background: var(--gold);
+    margin: 16px auto;
+    border-radius: 2px;
+  }
+  .hero p {
+    color: rgba(255,255,255,0.7);
+    font-size: 1rem;
+    max-width: 520px;
+    margin: 0 auto;
+    line-height: 1.6;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ─── FILTER TABS ─── */
+  .filter-bar {
+    max-width: 1200px;
+    margin: 40px auto 0;
+    padding: 0 24px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .filter-btn {
+    padding: 8px 20px;
+    border-radius: 50px;
+    border: 2px solid var(--border);
+    background: #fff;
+    color: var(--text-muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .filter-btn:hover { border-color: var(--forest); color: var(--forest); }
+  .filter-btn.active {
+    background: var(--forest);
+    border-color: var(--forest);
+    color: #fff;
+  }
+
+  /* ─── GRID ─── */
+  .grid-section {
+    max-width: 1200px;
+    margin: 30px auto 60px;
+    padding: 0 24px;
+  }
+  .posts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 28px;
+  }
+
+  /* ─── CARD ─── */
+  .card {
+    background: var(--card-bg);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+    border: 1px solid var(--border);
+    transition: transform 0.25s, box-shadow 0.25s;
+    animation: fadeUp 0.5s ease both;
+  }
+  .card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.12);
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .card-image {
+    position: relative;
+    height: 200px;
+    overflow: hidden;
+    background: var(--forest);
+  }
+  .card-image img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s;
+  }
+  .card:hover .card-image img { transform: scale(1.05); }
+  .card-image .no-img {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, var(--forest), var(--dark-green));
+    font-size: 48px;
+    color: rgba(255,255,255,0.15);
+  }
+  .category-badge {
+    position: absolute;
+    top: 14px; left: 14px;
+    padding: 5px 14px;
+    border-radius: 50px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .badge-event    { background: #f59e0b; color: #fff; }
+  .badge-result   { background: #10b981; color: #fff; }
+  .badge-news     { background: #3b82f6; color: #fff; }
+  .badge-announcement { background: #8b5cf6; color: #fff; }
+  .badge-achievement  { background: #ef4444; color: #fff; }
+
+  .card-body { padding: 20px 22px 24px; }
+  .card-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+  .card-meta svg { width: 13px; height: 13px; }
+  .card-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--dark-green);
+    line-height: 1.35;
+    margin-bottom: 10px;
+  }
+  .card-excerpt {
+    font-size: 0.87rem;
+    color: var(--text-muted);
+    line-height: 1.6;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .card-footer {
+    padding: 0 22px 18px;
+    border-top: 1px solid var(--border);
+    margin-top: 14px;
+    padding-top: 14px;
+  }
+  .read-more {
+    font-size: 0.83rem;
+    font-weight: 600;
+    color: var(--forest);
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .read-more::after { content: '→'; transition: transform 0.2s; }
+  .read-more:hover::after { transform: translateX(4px); }
+
+  /* ─── RESULT TABLE CARD ─── */
+  .result-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.83rem;
+    margin-top: 10px;
+  }
+  .result-table th {
+    background: var(--forest);
+    color: #fff;
+    padding: 7px 10px;
+    text-align: left;
+    font-weight: 500;
+  }
+  .result-table td {
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+  }
+  .result-table tr:last-child td { border-bottom: none; }
+  .result-table tr:nth-child(even) td { background: #f8fbf8; }
+  .rank-badge {
+    display: inline-flex;
+    align-items: center; justify-content: center;
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    font-weight: 700;
+    font-size: 0.75rem;
+  }
+  .rank-1 { background: #fbbf24; color: #fff; }
+  .rank-2 { background: #94a3b8; color: #fff; }
+  .rank-3 { background: #cd7c2f; color: #fff; }
+
+  /* ─── EMPTY ─── */
+  .empty-state {
+    text-align: center;
+    padding: 80px 24px;
+    color: var(--text-muted);
+  }
+  .empty-state .icon { font-size: 48px; margin-bottom: 16px; }
+  .empty-state h3 { font-family: 'Playfair Display', serif; font-size: 1.4rem; color: var(--dark-green); margin-bottom: 8px; }
+
+  /* ─── LOADING ─── */
+  .loading {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 80px;
+    gap: 10px;
+    color: var(--text-muted);
+  }
+  .spinner {
+    width: 28px; height: 28px;
+    border: 3px solid var(--border);
+    border-top-color: var(--forest);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ─── MODAL ─── */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.6);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: #fff;
+    border-radius: 20px;
+    max-width: 680px;
+    width: 100%;
+    max-height: 85vh;
+    overflow-y: auto;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.3);
+  }
+  .modal-header {
+    padding: 28px 28px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    position: sticky; top: 0;
+    background: #fff;
+    z-index: 2;
+  }
+  .modal-header h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    color: var(--dark-green);
+    line-height: 1.3;
+  }
+  .modal-close {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    border: none;
+    background: var(--cream);
+    cursor: pointer;
+    font-size: 18px;
+    color: var(--text-muted);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.2s;
+  }
+  .modal-close:hover { background: var(--border); }
+  .modal-body { padding: 24px 28px 32px; }
+  .modal-body img { width: 100%; border-radius: 10px; margin-bottom: 20px; }
+  .modal-body p { font-size: 0.95rem; line-height: 1.75; color: #333; }
+  .modal-meta {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+  .modal-meta span { display: flex; align-items: center; gap: 5px; }
+
+  /* ─── FOOTER ─── */
+  footer {
+    background: var(--dark-green);
+    color: rgba(255,255,255,0.6);
+    text-align: center;
+    padding: 28px 24px;
+    font-size: 0.83rem;
+  }
+  footer a { color: var(--gold-light); text-decoration: none; }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 600px) {
+    .hero h2 { font-size: 2rem; }
+    .header-text h1 { font-size: 1.3rem; }
+    .posts-grid { grid-template-columns: 1fr; }
+    .filter-bar { gap: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="header-inner">
+    <div class="header-emblem">🕌</div>
+    <div class="header-text">
+      <h1>Darunnajath Islamic Complex</h1>
+      <p>دار النجاة الإسلامي الكمبلكس – Malappuram, Kerala</p>
+    </div>
+  </div>
+  <nav>
+    <div class="nav-inner">
+      <a href="#" class="active">📰 News & Events</a>
+      <a href="#" onclick="filterPosts('result')">🏆 Results</a>
+      <a href="#" onclick="filterPosts('announcement')">📢 Announcements</a>
+    </div>
+  </nav>
+</header>
+
+<!-- HERO -->
+<div class="hero">
+  <h2>Latest News & Results</h2>
+  <div class="hero-divider"></div>
+  <p>Stay updated with the latest happenings, announcements, exam results, and stories from Darunnajath Islamic Complex.</p>
+</div>
+
+<!-- FILTER BAR -->
+<div class="filter-bar">
+  <button class="filter-btn active" onclick="filterPosts('all', this)">All Posts</button>
+  <button class="filter-btn" onclick="filterPosts('news', this)">News</button>
+  <button class="filter-btn" onclick="filterPosts('event', this)">Events</button>
+  <button class="filter-btn" onclick="filterPosts('result', this)">Results</button>
+  <button class="filter-btn" onclick="filterPosts('announcement', this)">Announcements</button>
+  <button class="filter-btn" onclick="filterPosts('achievement', this)">Achievements</button>
+</div>
+
+<!-- GRID -->
+<div class="grid-section">
+  <div id="posts-grid" class="posts-grid">
+    <div class="loading" style="grid-column:1/-1">
+      <div class="spinner"></div>
+      <span>Loading posts…</span>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modal-title"></h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <p>© 2026 Darunnajath Islamic Complex, Malappuram, Kerala &nbsp;|&nbsp; 
+     <a href="admin.html">Admin Portal</a>
+  </p>
+</footer>
+
+<script>
+// ═══════════════════════════════════════════════
+// SUPABASE CONFIG — replace with your project URL & anon key
+// ═══════════════════════════════════════════════
+const SUPABASE_URL = 'https://vozisyfcgdwicdmwjtyy.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_w1QGZ_T6CFQY2Iqe-lXFCw_Aie1v16L';
+
+const { createClient } = supabase;
+const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+let allPosts = [];
+let currentFilter = 'all';
+
+// ─── FETCH POSTS ───
+async function fetchPosts() {
+  const { data, error } = await db
+    .from('posts')
+    .select('*')
+    .eq('published', true)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    console.error(error);
+    showError();
+    return;
+  }
+  allPosts = data || [];
+  renderPosts(allPosts);
+
+  // Real-time updates
+  db.channel('public:posts')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, () => {
+      fetchPosts();
+    })
+    .subscribe();
+}
+
+// ─── RENDER ───
+function renderPosts(posts) {
+  const grid = document.getElementById('posts-grid');
+  if (!posts.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+      <div class="icon">📭</div>
+      <h3>No posts yet</h3>
+      <p>Check back soon for the latest news and results.</p>
+    </div>`;
+    return;
+  }
+
+  grid.innerHTML = posts.map((p, i) => buildCard(p, i)).join('');
+}
+
+function buildCard(p, i) {
+  const badgeClass = {
+    event: 'badge-event',
+    result: 'badge-result',
+    news: 'badge-news',
+    announcement: 'badge-announcement',
+    achievement: 'badge-achievement'
+  }[p.category] || 'badge-news';
+
+  const dateStr = new Date(p.created_at).toLocaleDateString('en-IN', {
+    day: 'numeric', month: 'long', year: 'numeric'
+  });
+
+  const imgHtml = p.image_url
+    ? `<img src="${escHtml(p.image_url)}" alt="${escHtml(p.title)}" loading="lazy">`
+    : `<div class="no-img">🕌</div>`;
+
+  // Result card shows table
+  const bodyHtml = p.category === 'result' && p.result_data
+    ? buildResultTable(p.result_data)
+    : `<p class="card-excerpt">${escHtml(p.excerpt || p.content?.slice(0,180) || '')}</p>`;
+
+  return `
+  <div class="card" style="animation-delay:${i*0.07}s" onclick="openModal(${p.id})">
+    <div class="card-image">
+      ${imgHtml}
+      <span class="category-badge ${badgeClass}">${p.category?.toUpperCase()}</span>
+    </div>
+    <div class="card-body">
+      <div class="card-meta">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        ${dateStr}
+      </div>
+      <h3 class="card-title">${escHtml(p.title)}</h3>
+      ${bodyHtml}
+    </div>
+    <div class="card-footer">
+      <a class="read-more">Read more</a>
+    </div>
+  </div>`;
+}
+
+function buildResultTable(raw) {
+  try {
+    const rows = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    if (!Array.isArray(rows) || !rows.length) return '';
+    const headers = Object.keys(rows[0]);
+    return `<table class="result-table">
+      <thead><tr>${headers.map(h=>`<th>${escHtml(h)}</th>`).join('')}</tr></thead>
+      <tbody>${rows.map((r,i)=>`<tr>${headers.map(h=>{
+        const v = r[h];
+        if (h.toLowerCase()==='rank'||h.toLowerCase()==='position') {
+          const cls = v==1?'rank-1':v==2?'rank-2':v==3?'rank-3':'';
+          return `<td><span class="rank-badge ${cls}">${v}</span></td>`;
+        }
+        return `<td>${escHtml(String(v??''))}</td>`;
+      }).join('')}</tr>`).join('')}</tbody>
+    </table>`;
+  } catch { return ''; }
+}
+
+// ─── FILTER ───
+function filterPosts(cat, btn) {
+  currentFilter = cat;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const filtered = cat === 'all' ? allPosts : allPosts.filter(p => p.category === cat);
+  renderPosts(filtered);
+}
+
+// ─── MODAL ───
+async function openModal(id) {
+  const post = allPosts.find(p => p.id === id);
+  if (!post) return;
+
+  document.getElementById('modal-title').textContent = post.title;
+
+  const dateStr = new Date(post.created_at).toLocaleDateString('en-IN', {
+    weekday:'long', day:'numeric', month:'long', year:'numeric'
+  });
+
+  const bodyEl = document.getElementById('modal-body');
+  bodyEl.innerHTML = `
+    <div class="modal-meta">
+      <span>📅 ${dateStr}</span>
+      <span>🏷️ ${post.category?.toUpperCase()}</span>
+      ${post.author ? `<span>✍️ ${escHtml(post.author)}</span>` : ''}
+    </div>
+    ${post.image_url ? `<img src="${escHtml(post.image_url)}" alt="">` : ''}
+    <p>${(post.content||'').replace(/\n/g,'<br>')}</p>
+    ${post.category==='result'&&post.result_data ? buildResultTable(post.result_data) : ''}
+  `;
+
+  document.getElementById('modal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal(e) {
+  if (e && e.target !== document.getElementById('modal')) return;
+  document.getElementById('modal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+// ─── UTILS ───
+function escHtml(s) {
+  return String(s||'')
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+
+function showError() {
+  document.getElementById('posts-grid').innerHTML = `
+    <div class="empty-state" style="grid-column:1/-1">
+      <div class="icon">⚠️</div>
+      <h3>Could not load posts</h3>
+      <p>Please check your Supabase configuration.</p>
+    </div>`;
+}
+
+// ─── INIT ───
+fetchPosts();
+</script>
+</body>
+</html>
